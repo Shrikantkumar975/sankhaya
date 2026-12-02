@@ -11,33 +11,38 @@ from .services import recommend
 
 @login_required
 def course_list(request):
-    """Browse the sample catalogue. Filters come from the query string (GET, Unit IV)."""
-    from django.db.models import Count
+    """Browse the catalogue (MongoDB when populated, else SQLite sample)."""
+    from collections import Counter
+    from .adapter import get_adapter
 
-    all_courses = Course.objects.select_related("competency")
+    all_courses = get_adapter().all_courses()
     courses = all_courses
     competency_id = request.GET.get("competency", "")
     level = request.GET.get("level", "")
     source = request.GET.get("source", "")
     if competency_id.isdigit():
-        courses = courses.filter(competency_id=int(competency_id))
+        cid = int(competency_id)
+        courses = [c for c in courses if c.competency_id == cid]
     if level in Course.Level.values:
-        courses = courses.filter(level=level)
+        courses = [c for c in courses if c.level == level]
     if source in Course.Source.values:
-        courses = courses.filter(source=source)
+        courses = [c for c in courses if c.source == source]
 
-    competency_facets = (
-        Competency.objects.annotate(course_count=Count("courses"))
-        .filter(course_count__gt=0)
-        .order_by("name")
-    )
-    level_counts = dict(all_courses.values_list("level").annotate(c=Count("id")))
+    comp_counts = Counter(c.competency_id for c in all_courses)
+    competency_facets = []
+    for comp in Competency.objects.order_by("name"):
+        cnt = comp_counts.get(comp.pk, 0)
+        if cnt > 0:
+            comp.course_count = cnt
+            competency_facets.append(comp)
+
+    level_counts = Counter(c.level for c in all_courses)
     level_facets = [
         {"value": val, "label": label, "count": level_counts.get(val, 0)}
         for val, label in Course.Level.choices
         if level_counts.get(val, 0) > 0
     ]
-    source_counts = dict(all_courses.values_list("source").annotate(c=Count("id")))
+    source_counts = Counter(c.source for c in all_courses)
     source_facets = [
         {"value": val, "label": label, "count": source_counts.get(val, 0)}
         for val, label in Course.Source.choices

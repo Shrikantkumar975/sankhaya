@@ -26,21 +26,42 @@ class MongoCourseAdapter:
         self.db = db
 
     def _to_course_obj(self, doc, competency):
-        level = doc.get("level", Course.Level.BEGINNER)
-        source = doc.get("source", Course.Source.IGOT)
+        raw_level = str(doc.get("level", Course.Level.BEGINNER)).strip()
+        level_map = {"beginner": "BEG", "intermediate": "INT", "advanced": "ADV"}
+        level = level_map.get(raw_level.lower(), raw_level)
+
+        raw_source = str(doc.get("source", Course.Source.IGOT)).strip()
+        source = "NSSTA" if "nssta" in raw_source.lower() else ("IGOT" if "igot" in raw_source.lower() else raw_source)
+
+        hours = doc.get("duration_hours")
+        if hours is None:
+            mins = doc.get("duration_minutes") or 0
+            hours = max(1, round(mins / 60)) if mins else 2
+
         return SimpleNamespace(
             pk=str(doc.get("_id", "")),
             title=doc.get("title", ""),
-            description=doc.get("description", ""),
+            description=doc.get("description") or doc.get("provider", ""),
             competency=competency,
             competency_id=competency.pk,
             level=level,
             source=source,
-            duration_hours=doc.get("duration_hours", 2),
+            duration_hours=hours,
             link=doc.get("link", ""),
             get_level_display=lambda lv=level: self._LEVEL_LABELS.get(lv, lv),
             get_source_display=lambda src=source: self._SOURCE_LABELS.get(src, src),
         )
+
+    def all_courses(self):
+        from competencies.models import Competency
+
+        comp_map = {c.pk: c for c in Competency.objects.all()}
+        results = []
+        for doc in self.db["courses"].find({}).sort([("competency_id", 1), ("title", 1)]):
+            comp = comp_map.get(doc.get("competency_id"))
+            if comp is not None:
+                results.append(self._to_course_obj(doc, comp))
+        return results
 
     def courses_for(self, competency, level=None):
         query = {"competency_id": competency.pk}
