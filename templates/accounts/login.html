@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth-split">
+  {% include "accounts/_brand_panel.html" %}
+
+  <section class="auth-form-panel" aria-label="Officer login">
+    <div class="auth-tabs" role="tablist">
+      <a class="auth-tab is-active" href="{% url 'accounts:login' %}" role="tab" aria-selected="true">Log in</a>
+      <a class="auth-tab" href="{% url 'accounts:register' %}" role="tab" aria-selected="false">Create account</a>
+    </div>
+
+    <form method="post" id="login-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      {% if form.non_field_errors %}
+        <div class="notice notice-danger text-sm" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.username.id_for_label }}">Username</label>
+        <input type="text" name="username" id="{{ form.username.id_for_label }}"
+               value="{{ form.username.value|default:'' }}"
+               class="field-control{% if form.username.errors %} field-error{% endif %}"
+               placeholder="Enter username (e.g. learner1 or trainer1)" required autofocus>
+        {% for err in form.username.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <label class="field-label" for="{{ form.password.id_for_label }}">Password</label>
+        <div class="flex">
+          <input type="password" name="password" id="{{ form.password.id_for_label }}"
+                 class="field-control min-w-0 flex-1 rounded-r-none{% if form.password.errors %} field-error{% endif %}"
+                 placeholder="Enter password" required>
+          <button class="button button-outline-secondary rounded-l-none" type="button" id="toggle-pass" aria-label="Show or hide password">&#128065;</button>
+        </div>
+        {% for err in form.password.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <button class="button button-primary w-full py-2" type="submit">Log in</button>
+    </form>
+  </section>
+</div>
+
+<script>
+(function () {
+  const passInput = document.getElementById("{{ form.password.id_for_label }}");
+  document.getElementById("toggle-pass").addEventListener("click", () => {
+    passInput.type = passInput.type === "password" ? "text" : "password";
+  });
+})();
+</script>
+{% endblock %}

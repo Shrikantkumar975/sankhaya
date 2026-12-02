@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Course catalogue{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex items-stretch gap-3.5">
+    <span class="w-1.5 rounded-full bg-[#1E3A5F] dark:bg-sky-400 shrink-0" aria-hidden="true"></span>
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Course catalogue</h1>
+      <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+        Explore courses from iGOT-style and NSSTA-style programmes.
+      </p>
+    </div>
+  </div>
+
+  <!-- 2-Column Layout: Filters Sidebar + Course List -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+    <!-- Left Sidebar: Filters -->
+    <aside class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-3" aria-label="Course filters">
+      <div class="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-slate-700/70">
+        <div class="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+          <svg class="h-4 w-4 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+          </svg>
+          <span>Filters</span>
+        </div>
+        <a href="{% url 'catalog:course_list' %}" id="clear-filters-btn"
+           class="text-xs font-semibold text-[#1E3A5F] hover:underline dark:text-sky-400">
+          Clear all
+        </a>
+      </div>
+
+      <div class="mt-4 space-y-5">
+        <!-- Competency Filter -->
+        <div>
+          <h2 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300" style="font-family: var(--font-body);">
+            Competency
+          </h2>
+          <div class="space-y-2">
+            {% for comp in competency_facets %}
+              <label class="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                <input type="checkbox"
+                       class="catalog-filter-cb h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] dark:border-slate-600 dark:bg-slate-700"
+                       data-group="competency"
+                       value="{{ comp.pk }}"
+                       {% if selected_competency == comp.pk|stringformat:"s" %}checked{% endif %}>
+                <span class="flex-1 truncate">{{ comp.name }}</span>
+                <span class="text-slate-400">({{ comp.course_count }})</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Level Filter -->
+        <div class="border-t border-slate-100 pt-4 dark:border-slate-700/60">
+          <h2 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300" style="font-family: var(--font-body);">
+            Level
+          </h2>
+          <div class="space-y-2">
+            {% for lvl in level_facets %}
+              <label class="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                <input type="checkbox"
+                       class="catalog-filter-cb h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] dark:border-slate-600 dark:bg-slate-700"
+                       data-group="level"
+                       value="{{ lvl.value }}"
+                       {% if selected_level == lvl.value %}checked{% endif %}>
+                <span class="flex-1">{{ lvl.label }}</span>
+                <span class="text-slate-400">({{ lvl.count }})</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Source Filter -->
+        <div class="border-t border-slate-100 pt-4 dark:border-slate-700/60">
+          <h2 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300" style="font-family: var(--font-body);">
+            Source
+          </h2>
+          <div class="space-y-2">
+            {% for src in source_facets %}
+              <label class="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                <input type="checkbox"
+                       class="catalog-filter-cb h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] dark:border-slate-600 dark:bg-slate-700"
+                       data-group="source"
+                       value="{{ src.value }}"
+                       {% if selected_source == src.value %}checked{% endif %}>
+                <span class="flex-1 truncate">{{ src.label }}</span>
+                <span class="text-slate-400">({{ src.count }})</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main: Search, Sort & Course Cards -->
+    <section class="space-y-4 lg:col-span-9" aria-label="Course results">
+      <!-- Search & Sort Bar -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative flex-1">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input type="search" id="course-search" placeholder="Search courses by title or keyword..."
+                 aria-label="Search courses by title or keyword"
+                 class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500">
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="course-sort" class="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">Sort by:</label>
+          <select id="course-sort"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 shadow-sm focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+            <option value="relevance">Relevance</option>
+            <option value="title">Title (A&ndash;Z)</option>
+            <option value="hours-asc">Duration (Shortest)</option>
+            <option value="hours-desc">Duration (Longest)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Result Count -->
+      <div class="text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <span id="course-count">{{ courses|length }}</span> course<span id="course-count-plural">{{ courses|length|pluralize }}</span> found
+      </div>
+
+      <!-- Course Cards -->
+      {% if courses %}
+        <div class="space-y-3.5" id="course-list-container">
+          {% for course in courses %}
+            <article class="course-card flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/80 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700/70 dark:bg-slate-800/90 dark:hover:border-sky-700/70"
+                     data-order="{{ forloop.counter0 }}"
+                     data-competency="{{ course.competency.pk }}"
+                     data-level="{{ course.level }}"
+                     data-source="{{ course.source }}"
+                     data-title="{{ course.title|lower }}"
+                     data-hours="{{ course.duration_hours }}"
+                     data-search="{{ course.title|lower }} {{ course.description|lower }} {{ course.competency.name|lower }} {{ course.get_source_display|lower }}">
+              <div class="flex items-start gap-4 min-w-0">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+                  {% if course.competency.domain == "STAT" %}
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                  {% elif course.competency.domain == "TECH" %}
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  {% elif course.competency.domain == "DIGI" %}
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  {% else %}
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                  {% endif %}
+                </span>
+                <div class="min-w-0">
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">
+                    {{ course.title }}
+                  </h2>
+                  {% if course.description %}
+                    <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{{ course.description }}</p>
+                  {% endif %}
+                  <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="h-3.5 w-3.5 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5"/></svg>
+                      {{ course.competency.name }}
+                    </span>
+                    <span class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-semibold text-[#1E3A5F] dark:bg-[#1E3A5F]/50 dark:text-sky-300">
+                      {{ course.get_level_display }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      {{ course.duration_hours }} hour{{ course.duration_hours|pluralize }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11"/></svg>
+                      {{ course.get_source_display }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sm:shrink-0">
+                {% if course.link %}
+                  <a href="{{ course.link }}" target="_blank" rel="noopener noreferrer"
+                     class="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] whitespace-nowrap dark:bg-[#1E3A5F] dark:hover:bg-amber-600">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    Start learning
+                  </a>
+                {% else %}
+                  <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                    Sample module
+                  </span>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        <div id="course-no-matches" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+          No courses match these filters.
+          <a href="{% url 'catalog:course_list' %}" class="font-semibold text-[#1E3A5F] underline dark:text-sky-400">Clear filters</a> and try again.
+        </div>
+      {% else %}
+        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+          No courses match these filters.
+          <a href="{% url 'catalog:course_list' %}" class="font-semibold text-[#1E3A5F] underline dark:text-sky-400">Clear filters</a> and try again.
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const checkboxes = document.querySelectorAll(".catalog-filter-cb");
+    const searchInput = document.getElementById("course-search");
+    const sortSelect = document.getElementById("course-sort");
+    const container = document.getElementById("course-list-container");
+    const countEl = document.getElementById("course-count");
+    const pluralEl = document.getElementById("course-count-plural");
+    const emptyEl = document.getElementById("course-no-matches");
+    if (!container) return;
+
+    const cards = Array.from(container.querySelectorAll(".course-card"));
+
+    function selectedValues(group) {
+      return Array.from(checkboxes)
+        .filter((cb) => cb.dataset.group === group && cb.checked)
+        .map((cb) => cb.value);
+    }
+
+    function update() {
+      const comps = selectedValues("competency");
+      const levels = selectedValues("level");
+      const sources = selectedValues("source");
+      const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+
+      let visible = 0;
+      cards.forEach((card) => {
+        const okComp = comps.length === 0 || comps.includes(card.dataset.competency);
+        const okLvl = levels.length === 0 || levels.includes(card.dataset.level);
+        const okSrc = sources.length === 0 || sources.includes(card.dataset.source);
+        const okSearch = !q || (card.dataset.search || "").includes(q);
+        const show = okComp && okLvl && okSrc && okSearch;
+        card.classList.toggle("hidden", !show);
+        if (show) visible += 1;
+      });
+
+      const mode = sortSelect ? sortSelect.value : "relevance";
+      const sorted = [...cards].sort((a, b) => {
+        if (mode === "title") return a.dataset.title.localeCompare(b.dataset.title);
+        if (mode === "hours-asc") return Number(a.dataset.hours) - Number(b.dataset.hours);
+        if (mode === "hours-desc") return Number(b.dataset.hours) - Number(a.dataset.hours);
+        return Number(a.dataset.order) - Number(b.dataset.order);
+      });
+      sorted.forEach((c) => container.appendChild(c));
+
+      if (countEl) countEl.textContent = String(visible);
+      if (pluralEl) pluralEl.textContent = visible === 1 ? "" : "s";
+      if (emptyEl) emptyEl.classList.toggle("hidden", visible > 0);
+    }
+
+    checkboxes.forEach((cb) => cb.addEventListener("change", update));
+    if (searchInput) searchInput.addEventListener("input", update);
+    if (sortSelect) sortSelect.addEventListener("change", update);
+  })();
+</script>
+{% endblock %}

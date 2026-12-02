@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}{{ attempt.material.title }} — Results{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Breadcrumb & Header -->
+  <div class="space-y-2">
+    <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
+      <a href="{% url 'assessments:quiz_list' %}" class="inline-flex items-center gap-1 font-medium text-[#1E3A5F] hover:underline dark:text-sky-400">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        Quizzes
+      </a>
+      <span aria-hidden="true">/</span>
+      <a href="{% url 'assessments:take_quiz' attempt.material.pk %}" class="truncate font-medium text-[#1E3A5F] hover:underline dark:text-sky-400">
+        {{ attempt.material.title }}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="font-medium text-slate-700 dark:text-slate-300">Results</span>
+    </nav>
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3.5">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] ring-1 ring-sky-200/80 dark:bg-sky-900/40 dark:text-sky-300 dark:ring-sky-800/60">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="m9 14 2 2 4-4"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ attempt.material.title }} results</h1>
+          <p class="mt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Attempted on {{ attempt.created_at|date:"d M Y, H:i" }} &middot; {{ attempt.material.competency.name }}
+          </p>
+        </div>
+      </div>
+
+      <a href="{% url 'assessments:take_quiz' attempt.material.pk %}"
+         class="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#1E3A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] sm:self-auto dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        Retake quiz
+      </a>
+    </div>
+  </div>
+
+  <!-- Top Score Summary Row -->
+  <section class="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-label="Score summary">
+    <div class="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:gap-6 dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-6">
+      <div class="shrink-0 font-mono text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+        {{ attempt.score }} / {{ attempt.total }}
+      </div>
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xl font-bold text-[#1E3A5F] dark:text-sky-400">{{ attempt.percentage }}%</span>
+          <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {% if attempt.percentage >= threshold %}bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300{% else %}bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300{% endif %}">
+            {% if attempt.percentage >= threshold %}Passed{% else %}Needs practice{% endif %}
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">{{ feedback }}</p>
+        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div class="h-full rounded-full {% if attempt.percentage >= threshold %}bg-emerald-500{% else %}bg-[#1E3A5F] dark:bg-sky-400{% endif %}"
+               style="width: {{ attempt.percentage }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-4 text-center shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-2">
+      <div class="flex items-center gap-2">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ correct_count }}</span>
+      </div>
+      <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Correct</div>
+    </div>
+
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-4 text-center shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-2">
+      <div class="flex items-center gap-2">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </span>
+        <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ incorrect_count }}</span>
+      </div>
+      <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Incorrect</div>
+    </div>
+
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-4 text-center shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-2">
+      <div class="flex items-center gap-2">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </span>
+        <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ unanswered_count }}</span>
+      </div>
+      <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Unanswered</div>
+    </div>
+  </section>
+
+  <!-- Main 2-Column Content: Topics + Question Review | Your Next Steps -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+    <!-- Left Column -->
+    <div class="space-y-6 lg:col-span-8">
+      <!-- Topics to Improve -->
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90" aria-label="Topics to improve">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3.5 dark:border-slate-700/70">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-sky-900/40 dark:text-sky-300">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Topics to improve</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Topic-wise performance based on your answers.</p>
+            </div>
+          </div>
+          {% if topic_source == "ai" %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#1E3A5F] dark:bg-sky-900/50 dark:text-sky-300">
+              AI topic analysis
+            </span>
+          {% endif %}
+        </div>
+
+        {% if topics %}
+          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {% for topic in topics %}
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-slate-700/70 dark:bg-slate-900/40">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-xs font-semibold text-slate-900 dark:text-slate-100" title="{{ topic.topic }}">{{ topic.topic }}</span>
+                    <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ topic.correct }}/{{ topic.total }}</span>
+                  </div>
+                  <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                    <div class="h-full rounded-full {% if topic.needs_practice %}bg-amber-500{% else %}bg-emerald-500{% endif %}"
+                         style="width: {{ topic.percentage }}%"></div>
+                  </div>
+                </div>
+                {% if topic.needs_practice %}
+                  <span class="shrink-0 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-600/60 dark:bg-amber-950/50 dark:text-amber-300">
+                    Needs practice
+                  </span>
+                {% else %}
+                  <span class="shrink-0 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-600/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    Good
+                  </span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">No topic breakdown available for this attempt.</p>
+        {% endif %}
+      </section>
+
+      <!-- Question Review -->
+      <section class="space-y-4" aria-label="Question review">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="h-5 w-5 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Question review</h2>
+          </div>
+
+          <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800" role="tablist" aria-label="Filter reviewed questions">
+            <button type="button" data-rfilter="all"
+                    class="r-filter-btn rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-semibold text-white transition dark:bg-sky-500 dark:text-slate-950">
+              All ({{ answers|length }})
+            </button>
+            <button type="button" data-rfilter="correct"
+                    class="r-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+              Correct ({{ correct_count }})
+            </button>
+            <button type="button" data-rfilter="incorrect"
+                    class="r-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+              Incorrect ({{ incorrect_count }})
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3" id="review-cards-container">
+          {% for answer in answers %}
+            <article class="review-card rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90"
+                     data-correct="{% if answer.is_correct %}true{% else %}false{% endif %}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <span class="inline-flex shrink-0 items-center rounded-md bg-sky-100 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A5F] dark:bg-sky-900/60 dark:text-sky-300">
+                    Q{{ forloop.counter }}
+                  </span>
+                  <h3 class="text-sm sm:text-base font-bold leading-snug text-slate-900 dark:text-white" style="font-family: var(--font-body);">
+                    {{ answer.question.text }}
+                  </h3>
+                </div>
+                {% if answer.is_correct %}
+                  <span class="shrink-0 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-600/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    Correct
+                  </span>
+                {% else %}
+                  <span class="shrink-0 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-600/60 dark:bg-amber-950/50 dark:text-amber-300">
+                    Incorrect
+                  </span>
+                {% endif %}
+              </div>
+
+              <div class="mt-3 grid grid-cols-1 gap-3 pl-9 sm:grid-cols-12 sm:items-start">
+                <div class="flex flex-wrap items-center gap-2 sm:col-span-5">
+                  <span class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+                    Your answer:
+                    <strong class="font-bold {% if answer.is_correct %}text-emerald-700 dark:text-emerald-400{% else %}text-amber-700 dark:text-amber-400{% endif %}">
+                      {% if answer.selected %}{{ answer.selected }}{% else %}&mdash;{% endif %}
+                    </strong>
+                  </span>
+                  <span class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-xs text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    Correct answer: <strong class="font-bold">{{ answer.question.correct }}</strong>
+                  </span>
+                </div>
+
+                <p class="text-xs leading-relaxed text-slate-600 sm:col-span-7 sm:border-l sm:border-slate-200 sm:pl-4 dark:border-slate-700 dark:text-slate-300">
+                  <strong class="text-slate-800 dark:text-slate-200">Explanation:</strong> {{ answer.question.explanation }}
+                </p>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Sidebar: Your Next Steps -->
+    <aside class="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-4" aria-label="Your next steps">
+      <div class="flex items-center gap-2">
+        <svg class="h-5 w-5 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+        </svg>
+        <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Your next steps</h2>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Build on this attempt and strengthen your understanding.
+      </p>
+
+      <div class="space-y-2.5 pt-1">
+        <a href="{% url 'competencies:my_skills' %}"
+           class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          Review my skills
+        </a>
+        <a href="{% url 'catalog:recommended' %}"
+           class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900/50 dark:text-slate-100 dark:hover:bg-slate-700">
+          <svg class="h-4 w-4 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+          Recommended courses
+        </a>
+        <a href="{% url 'assessments:quiz_list' %}"
+           class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900/50 dark:text-slate-100 dark:hover:bg-slate-700">
+          <svg class="h-4 w-4 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          All quizzes
+        </a>
+      </div>
+
+      <div class="rounded-xl border border-sky-200/80 bg-sky-50/70 p-3.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300">
+        <div class="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+          <svg class="h-4 w-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+          </svg>
+          Tip
+        </div>
+        <p class="mt-1 leading-relaxed">
+          Focus on the topics marked as &ldquo;Needs practice&rdquo; and retake the quiz to improve your score.
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const filterBtns = document.querySelectorAll(".r-filter-btn");
+    const cards = document.querySelectorAll(".review-card");
+    const activeTabClasses = ["bg-[#1E3A5F]", "text-white", "dark:bg-sky-500", "dark:text-slate-950"];
+    const inactiveTabClasses = ["text-slate-600", "hover:text-slate-900", "dark:text-slate-300", "dark:hover:text-white"];
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.rfilter;
+        filterBtns.forEach((b) => {
+          const isCurrent = b === btn;
+          activeTabClasses.forEach((c) => b.classList.toggle(c, isCurrent));
+          inactiveTabClasses.forEach((c) => b.classList.toggle(c, !isCurrent));
+        });
+        cards.forEach((card) => {
+          const isCorrect = card.dataset.correct === "true";
+          const show =
+            mode === "all" ||
+            (mode === "correct" && isCorrect) ||
+            (mode === "incorrect" && !isCorrect);
+          card.classList.toggle("hidden", !show);
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}

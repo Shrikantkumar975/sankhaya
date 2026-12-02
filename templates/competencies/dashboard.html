@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block title %}My skills{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Greeting Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-stretch gap-3.5">
+      <span class="w-1.5 rounded-full bg-[#1E3A5F] dark:bg-sky-400 shrink-0" aria-hidden="true"></span>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Welcome, {{ user.first_name|default:user.username }}!
+        </h1>
+        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+          Track your competencies and continue your learning journey.
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="{% url 'assessments:quiz_list' %}"
+         class="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-amber-600 dark:text-slate-950 dark:hover:bg-amber-500">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        Take a quiz
+      </a>
+    </div>
+  </div>
+
+  {% if last_attempt_id %}
+    <div class="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-slate-900 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-sky-200">
+      <span>You recently completed a quiz. <a href="{% url 'assessments:quiz_result' last_attempt_id %}" class="font-semibold underline hover:no-underline">Review your last quiz result</a>.</span>
+    </div>
+  {% endif %}
+
+  <!-- 4 KPI Metric Cards -->
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ assessed_count }}/{{ total_competencies }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Competencies assessed</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 20V10M12 20V4M6 20v-6"/>
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl font-bold leading-none text-slate-900 dark:text-white">
+            {% if avg_score is not None %}{{ avg_score|floatformat:"0" }}%{% else %}&mdash;{% endif %}
+          </span>
+        </div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Average assessed score</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="m9 14 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ attempt_count }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Quiz attempts</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <circle cx="12" cy="12" r="6"/>
+          <circle cx="12" cy="12" r="2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ gap_count }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Skill gaps (below {{ threshold }}%)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main 2-Column Section: Competency Performance + Your Learning Focus -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <!-- Left: Competency Performance Panel -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 text-slate-800 shadow-md dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:shadow-lg lg:col-span-8" aria-label="Competency performance">
+      <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between dark:border-slate-800">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Competency performance</h2>
+          <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Your progress across competency areas. The {{ threshold }}% level is the benchmark.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+          <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-700 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-300">
+            <span class="inline-block w-3 border-t border-dashed border-slate-500 dark:border-slate-300"></span>
+            {{ threshold }}% (Benchmark)
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-[#1E3A5F] dark:border-slate-700 dark:bg-slate-800/90 dark:text-sky-300">
+            <span class="h-2 w-2 rounded-sm bg-sky-400"></span>
+            &ge; {{ threshold }}% (Achieved)
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800 dark:border-slate-700 dark:bg-slate-800/90 dark:text-amber-300">
+            <span class="h-2 w-2 rounded-sm bg-amber-400"></span>
+            &lt; {{ threshold }}% (Skill gap)
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-600 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-400">
+            <span class="h-2 w-2 rounded-sm bg-slate-400 dark:bg-slate-600"></span>
+            Not assessed
+          </span>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+        <!-- SVG Radar Chart -->
+        <div class="flex flex-col items-center justify-center md:col-span-5">
+          <svg viewBox="0 0 240 230" class="w-full max-w-60" role="img" aria-label="Competency radar chart across 4 domains">
+            <!-- Concentric diamond rings (25%, 50%, 75%, 100%) -->
+            <polygon points="120,37 198,115 120,193 42,115" fill="none" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+            <polygon points="120,56.5 178.5,115 120,173.5 61.5,115" fill="none" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+            <polygon points="120,76 159,115 120,154 81,115" fill="none" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+            <polygon points="120,95.5 139.5,115 120,134.5 100.5,115" fill="none" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+
+            <!-- 60% Benchmark dashed ring -->
+            <polygon points="120,68.2 166.8,115 120,161.8 73.2,115" fill="none" stroke="#94a3b8" class="stroke-slate-500 dark:stroke-slate-400" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+            <!-- Axis lines -->
+            <line x1="120" y1="37" x2="120" y2="193" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+            <line x1="42" y1="115" x2="198" y2="115" stroke="#334155" class="stroke-slate-300 dark:stroke-slate-700" stroke-width="1"/>
+
+            <!-- User Competency Polygon -->
+            <polygon points="{{ radar_polygon }}" class="fill-emerald-500/20 stroke-emerald-600 dark:fill-emerald-400/30 dark:stroke-emerald-400" stroke-width="2" stroke-linejoin="round"/>
+
+            <!-- Axis Labels -->
+            <text x="120" y="22" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="10.5" font-weight="600">Statistical</text>
+            <text x="206" y="118" text-anchor="start" class="fill-slate-700 dark:fill-slate-200" font-size="10.5" font-weight="600">Technical</text>
+            <text x="120" y="210" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="10.5" font-weight="600">Digital</text>
+            <text x="120" y="222" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="10.5" font-weight="600">Governance</text>
+            <text x="36" y="118" text-anchor="end" class="fill-slate-700 dark:fill-slate-200" font-size="10.5" font-weight="600">Behavioural</text>
+          </svg>
+        </div>
+
+        <!-- Domain Progress Rows -->
+        <div class="space-y-3 md:col-span-7">
+          {% for domain in domain_stats %}
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-start">
+                <div class="flex items-center gap-2.5 sm:col-span-4">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-[#1E3A5F] dark:bg-slate-700/80 dark:text-sky-300">
+                    {% if domain.code == "STAT" %}
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    {% elif domain.code == "TECH" %}
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    {% elif domain.code == "DIGI" %}
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    {% else %}
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    {% endif %}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-800 dark:text-white">{{ domain.label }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">({{ domain.assessed }}/{{ domain.total }} assessed)</div>
+                  </div>
+                </div>
+
+                <div class="space-y-2 sm:col-span-8">
+                  {% for row in domain.rows %}
+                    <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                      <span class="col-span-5 truncate text-slate-700 dark:text-slate-300" title="{{ row.competency.name }}">{{ row.competency.name }}</span>
+                      <div class="relative col-span-5 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/80"
+                           role="img"
+                           aria-label="{{ row.competency.name }}: {% if row.score is None %}not assessed{% else %}{{ row.score|floatformat:'0' }} percent{% endif %}">
+                        {% if row.score is not None %}
+                          <div class="h-full rounded-full {% if row.is_gap %}bg-amber-400{% else %}bg-sky-400{% endif %}"
+                               style="width: {% widthratio row.score 100 100 %}%;"></div>
+                        {% endif %}
+                        <span class="absolute top-0 bottom-0 w-0.5 bg-slate-500/50 dark:bg-slate-300/60" style="left: {{ threshold }}%;"></span>
+                      </div>
+                      <span class="col-span-2 text-right font-mono text-[11px] {% if row.score is None %}text-slate-500 dark:text-slate-400{% elif row.is_gap %}text-amber-700 dark:text-amber-300 font-semibold{% else %}text-[#1E3A5F] dark:text-sky-300 font-semibold{% endif %}">
+                        {% if row.score is None %}&mdash;{% else %}{{ row.score|floatformat:"0" }}%{% endif %}
+                      </span>
+                    </div>
+                  {% empty %}
+                    <div class="text-xs text-slate-400">No competencies in this domain.</div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+              No competencies have been configured yet.
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Your Learning Focus -->
+    <section class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-4" aria-label="Your learning focus">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Your learning focus</h2>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Competencies below the {{ threshold }}% level.</p>
+      </div>
+
+      <div class="mt-4 flex-1 space-y-2.5">
+        {% if gaps %}
+          {% for gap in gaps %}
+            <a href="{% url 'catalog:course_list' %}?competency={{ gap.competency.pk }}"
+               class="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-decoration-none transition hover:border-sky-300 hover:bg-sky-50/50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-sky-700">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M18 20V10M12 20V4M6 20v-6"/>
+                  </svg>
+                </span>
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ gap.competency.name }}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">
+                    Current score: <span class="font-semibold text-amber-600 dark:text-amber-400">{{ gap.score|floatformat:"0" }}%</span>
+                  </div>
+                </div>
+              </div>
+              <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </a>
+          {% endfor %}
+        {% elif assessed_count %}
+          <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-4 text-sm text-[#1E3A5F] dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-sky-200">
+            No skill gaps right now &mdash; all assessed competencies are at or above {{ threshold }}%.
+          </div>
+        {% else %}
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+            No skill gaps yet. Take a quiz to check your skills.
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <a href="{% url 'catalog:recommended' %}"
+           class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-amber-600 dark:text-slate-950 dark:hover:bg-amber-500">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          Find courses for these skills
+        </a>
+        <div class="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-700/70 dark:bg-slate-900/40 dark:text-slate-400">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>A score below {{ threshold }}% indicates a skill gap. Explore recommended courses to improve.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom 2-Column Section: Recent Quiz Activity + Recommended Learning -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <!-- Left: Recent Quiz Activity -->
+    <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-5" aria-label="Recent quiz activity">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Recent quiz activity</h2>
+        <a href="{% url 'assessments:quiz_list' %}" class="text-xs font-semibold text-[#1E3A5F] hover:underline dark:text-sky-400">
+          View all quizzes &rarr;
+        </a>
+      </div>
+
+      {% if recent_attempts %}
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                <th class="pb-2.5 pr-3">Quiz</th>
+                <th class="pb-2.5 px-2">Score</th>
+                <th class="pb-2.5 pl-2 text-right">Date</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+              {% for a in recent_attempts %}
+                <tr>
+                  <td class="py-3 pr-3">
+                    <a href="{% url 'assessments:quiz_result' a.pk %}" class="font-medium text-slate-900 hover:text-[#1E3A5F] dark:text-slate-100 dark:hover:text-sky-400">
+                      {{ a.material.title }}
+                    </a>
+                  </td>
+                  <td class="py-3 px-2 whitespace-nowrap">
+                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {% if a.percentage >= threshold %}bg-sky-100 text-[#1E3A5F] dark:bg-[#1E3A5F]/50 dark:text-sky-300{% else %}bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300{% endif %}">
+                      {{ a.score }} / {{ a.total }} ({{ a.percentage }}%)
+                    </span>
+                  </td>
+                  <td class="py-3 pl-2 text-right text-xs text-slate-500 whitespace-nowrap dark:text-slate-400">
+                    {{ a.created_at|date:"d M Y" }}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          You have not taken a quiz yet.
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Right: Recommended Learning -->
+    <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-7" aria-label="Recommended learning">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Recommended learning</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Course modules based on your skill gaps and learning needs.</p>
+        </div>
+        <a href="{% url 'catalog:course_list' %}" class="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap dark:text-sky-400">
+          View course catalogue &rarr;
+        </a>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {% for item in recommended_cards %}
+          <div class="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
+            <div>
+              <div class="flex items-start gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                  </svg>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold leading-snug text-slate-900 dark:text-white" style="font-family: var(--font-body);">
+                    {{ item.course.title }}
+                  </h3>
+                  <div class="mt-0.5 text-[11px] font-medium text-[#1E3A5F] dark:text-sky-400">
+                    {{ item.course.get_source_display }}
+                  </div>
+                </div>
+              </div>
+              <p class="mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+                {{ item.course.description|default:item.reason }}
+              </p>
+            </div>
+            <div class="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-2.5 dark:border-slate-700/60">
+              <span class="text-xs text-slate-500 dark:text-slate-400">~ {{ item.course.duration_hours }} hours</span>
+              <span class="rounded-md bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-[#1E3A5F] dark:bg-[#1E3A5F]/50 dark:text-sky-300">
+                {{ item.course.get_level_display }}
+              </span>
+            </div>
+          </div>
+        {% empty %}
+          <div class="col-span-full rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            {% if gap_count %}
+              No MongoDB courses match your current skill gaps yet.
+            {% else %}
+              Take a quiz to get course recommendations based on your skill gaps.
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}My skills{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My skills</h1>
+    <p class="muted mb-0">{{ assessed_count }} of {{ table|length }} competencies assessed. A score below {{ threshold }}% is a skill gap.</p>
+  </div>
+  <a class="button button-primary" href="{% url 'assessments:quiz_list' %}">Take a quiz</a>
+</div>
+
+{% if last_attempt_id %}
+  <div class="notice notice-info">You can <a href="{% url 'assessments:quiz_result' last_attempt_id %}">review your last quiz result</a>.</div>
+{% endif %}
+
+<section class="panel mb-4" aria-label="Competency scores">
+  <p class="mb-0 text-sm"><span class="legend-tick" aria-hidden="true"></span>Marks the {{ threshold }}% level. Orange bars are below it.</p>
+  {% regroup table by competency.domain as groups %}
+  {% for group in groups %}
+    <h2 class="ledger-domain">{{ group.list.0.competency.get_domain_display }}</h2>
+    {% for row in group.list %}
+      <div class="ledger-row">
+        <span>{{ row.competency.name }}</span>
+        <div class="meter" role="img" aria-label="{{ row.competency.name }}: {% if row.score is None %}not assessed{% else %}{{ row.score|floatformat:'0' }} percent{% endif %}">
+          {% if row.score is not None %}<div class="meter-fill {% if row.is_gap %}is-gap{% endif %}" style="width: {{ row.score|floatformat:'0' }}%"></div>{% endif %}
+          <span class="meter-tick" style="left: {{ threshold }}%"></span>
+        </div>
+        <span class="ledger-value">{% if row.score is None %}<span class="muted">Not assessed</span>{% else %}{{ row.score|floatformat:"0" }}%{% endif %}</span>
+      </div>
+    {% endfor %}
+  {% empty %}
+    <div class="empty mt-3">No competencies have been configured yet.</div>
+  {% endfor %}
+</section>
+
+<div class="grid gap-4 md:grid-cols-2">
+  <div>
+    <h2 class="text-xl font-semibold">Skill gaps</h2>
+    {% if gaps %}
+      <ul class="list-none mb-3 pl-0">
+        {% for gap in gaps %}
+          <li class="flex items-center justify-between gap-2 border-b py-2">
+            <span>{{ gap.competency.name }} <span class="muted">({{ gap.score|floatformat:"0" }}%)</span></span>
+            <a class="text-sm whitespace-nowrap" href="{% url 'catalog:course_list' %}?competency={{ gap.competency.pk }}">Find courses</a>
+          </li>
+        {% endfor %}
+      </ul>
+      <a class="button button-outline-primary" href="{% url 'catalog:recommended' %}">See recommended courses</a>
+    {% elif assessed_count %}
+      <div class="empty">No skill gaps right now &mdash; all assessed competencies are at or above {{ threshold }}%.</div>
+    {% else %}
+      <div class="empty">No skill gaps yet. Take a quiz to check your skills.</div>
+    {% endif %}
+  </div>
+  <div>
+    <h2 class="text-xl font-semibold">Recent quizzes</h2>
+    {% if recent_attempts %}
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead><tr><th>Quiz</th><th>Score</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for a in recent_attempts %}
+              <tr>
+                <td><a href="{% url 'assessments:quiz_result' a.pk %}">{{ a.material.title }}</a></td>
+                <td class="whitespace-nowrap">{{ a.score }} / {{ a.total }} ({{ a.percentage }}%)</td>
+                <td class="whitespace-nowrap">{{ a.created_at|date:"d M Y" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">You have not taken a quiz yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

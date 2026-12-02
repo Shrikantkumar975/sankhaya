@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="auth-split">
+  {% include "accounts/_brand_panel.html" %}
+
+  <section class="auth-form-panel" aria-label="Create account">
+    <div class="auth-tabs" role="tablist">
+      <a class="auth-tab" href="{% url 'accounts:login' %}" role="tab" aria-selected="false">Log in</a>
+      <a class="auth-tab is-active" href="{% url 'accounts:register' %}" role="tab" aria-selected="true">Create account</a>
+    </div>
+
+    <form method="post" id="register-form" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="notice notice-danger text-sm" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% if form.errors %}
+        <div class="notice notice-danger text-sm" role="alert">Please check the highlighted fields below.</div>
+      {% endif %}
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% for err in form.username.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for err in form.email.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.role.id_for_label }}">Role</label>
+        {{ form.role }}
+        <div class="field-help">Learners take quizzes and view skill gaps; Trainers upload materials and manage questions.</div>
+        {% for err in form.role.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        {% for err in form.password1.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="field-label" for="{{ form.password2.id_for_label }}">Password confirmation</label>
+        {{ form.password2 }}
+        {% for err in form.password2.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
+      </div>
+
+      <ul class="list-none text-sm muted mb-3" id="pw-checklist">
+        <li id="chk-len">&#9675; At least 8 characters</li>
+        <li id="chk-num">&#9675; Not entirely numeric</li>
+        <li id="chk-match">&#9675; Passwords match</li>
+      </ul>
+
+      <div class="flex gap-2">
+        <button class="button button-primary w-full" type="submit">Create account</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script>
+(function () {
+  const p1 = document.getElementById("{{ form.password1.id_for_label }}");
+  const p2 = document.getElementById("{{ form.password2.id_for_label }}");
+  function updateChecklist() {
+    const v1 = p1.value, v2 = p2.value;
+    setCheck("chk-len", v1.length >= 8, "At least 8 characters");
+    setCheck("chk-num", v1.length > 0 && !/^\d+$/.test(v1), "Not entirely numeric");
+    setCheck("chk-match", v1.length > 0 && v1 === v2, "Passwords match");
+  }
+  function setCheck(id, ok, label) {
+    const el = document.getElementById(id);
+    el.innerHTML = (ok ? "&#10003; " : "&#9675; ") + label;
+    el.style.color = ok ? "#15803D" : "";
+  }
+  p1.addEventListener("input", updateChecklist);
+  p2.addEventListener("input", updateChecklist);
+})();
+</script>
+{% endblock %}

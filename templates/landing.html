@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Statistical learning portal{% endblock %}
+{% block content %}
+
+<!-- Hero Banner (place your photo at static/img/hero-officers.png) -->
+<section class="hero-photo-banner mb-3" style="background-image: url(&quot;{% static 'img/hero-officers.jpg' %}&quot;);">
+  <div class="hero-photo-overlay" aria-hidden="true"></div>
+  <div class="hero-photo-content">
+    <span class="hero-pill mb-3">MoSPI &middot; Capacity building</span>
+    <h1 class="mb-3">Stronger skills for a stronger statistical system.</h1>
+    <p class="mb-4 text-sm">
+      A learning workspace for the people who produce, interpret, and strengthen India&rsquo;s official statistics.
+    </p>
+    <div class="mb-3 flex flex-wrap gap-2">
+      <a class="button button-primary button-lg" href="{% url 'accounts:login' %}">Start assessment &rarr;</a>
+      <a class="button button-light button-lg" href="#pathways">Explore learning pathways</a>
+    </div>
+    <p class="mb-0 text-sm text-secondary">
+      A prototype for India&rsquo;s Official Statistical System &bull; {{ competency_count }} competencies &bull; {{ course_count }} sample courses
+    </p>
+  </div>
+</section>
+
+<!-- Trust Strip -->
+<section class="trust-strip mb-5" aria-label="Portal highlights">
+  <div class="trust-item">
+    <div class="icon-box is-green" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+    </div>
+    <div>
+      <div class="text-sm font-semibold">Competency-led</div>
+      <div class="muted text-xs">Build skills around real roles</div>
+    </div>
+  </div>
+  <div class="trust-item">
+    <div class="icon-box is-amber" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    </div>
+    <div>
+      <div class="text-sm font-semibold">Connected learning</div>
+      <div class="muted text-xs">iGOT and NSSTA examples</div>
+    </div>
+  </div>
+  <div class="trust-item">
+    <div class="icon-box is-slate" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg>
+    </div>
+    <div>
+      <div class="text-sm font-semibold">Practice with purpose</div>
+      <div class="muted text-xs">Sample quizzes for statistics</div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Learning Ecosystem -->
+<section id="ecosystem" class="mb-5" aria-label="Learning ecosystem">
+  <div class="mb-4 grid grid-cols-1 items-end gap-3 md:grid-cols-2">
+    <div>
+      <div class="eyebrow mb-1">A Learning Ecosystem</div>
+      <h2 class="mb-0 text-2xl font-semibold">One platform. Three ways to grow.</h2>
+    </div>
+    <!-- <div>
+      <p class="muted mb-0 text-sm">A shared direction for discovering strengths, finding relevant learning, and applying knowledge.</p>
+    </div> -->
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div>
+      <article class="eco-card">
+        <div>
+          <div class="mb-3 flex items-start justify-between">
+            <div class="icon-box is-green" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <span class="eco-num">01</span>
+          </div>
+          <h3 class="mb-2 text-lg font-semibold">See the skills that matter</h3>
+          <p class="muted mb-4 text-sm">A competency-led approach helps statistical teams focus development on the work ahead.</p>
+        </div>
+        <div class="flex items-center justify-between border-t pt-2 text-sm">
+          <a class="font-semibold no-underline" href="{% url 'accounts:login' %}">Competency assessment</a>
+          <span class="muted">60% benchmark</span>
+        </div>
+      </article>
+    </div>
+
+    <div>
+      <article class="eco-card">
+        <div>
+          <div class="mb-3 flex items-start justify-between">
+            <div class="icon-box is-green" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </div>
+            <span class="eco-num">02</span>
+          </div>
+          <h3 class="mb-2 text-lg font-semibold">Find a relevant learning path</h3>
+          <p class="muted mb-4 text-sm">Connect learning needs with example iGOT course modules and NSSTA training programmes.</p>
+        </div>
+        <div class="flex items-center justify-between border-t pt-2 text-sm">
+          <a class="font-semibold no-underline" href="{% url 'catalog:course_list' %}">Learning recommendations</a>
+          <span class="muted">{{ course_count }} sample courses</span>
+        </div>
+      </article>
+    </div>
+
+    <div>
+      <article class="eco-card">
+        <div>
+          <div class="mb-3 flex items-start justify-between">
+            <div class="icon-box is-green" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg>
+            </div>
+            <span class="eco-num">03</span>
+          </div>
+          <h3 class="mb-2 text-lg font-semibold">Practise with your material</h3>
+          <p class="muted mb-4 text-sm">Explore the trainer quiz studio for AI-assisted question generation, review, and interactive statistical practice.</p>
+        </div>
+        <div class="flex items-center justify-between border-t pt-2 text-sm">
+          <a class="font-semibold no-underline" href="{% url 'accounts:register' %}">Quiz studio &rarr;</a>
+          <span class="muted">{{ quiz_count }} active quiz</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Section 3: Learning Pathways -->
+<section id="pathways" class="mb-4" aria-label="Learning pathways">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <div class="eyebrow mb-1">Learning Pathways</div>
+      <h2 class="mb-0 text-2xl font-semibold">Learning connected to your work</h2>
+    </div>
+    <span class="status">Illustrative examples</span>
+  </div>
+  <!-- <p class="muted mb-4 text-sm" style="max-width: 62ch;">
+    Sample pathways show how statistical competencies connect to iGOT course modules and NSSTA training. The live catalogues are not connected in this prototype.
+  </p> -->
+
+  <div class="pathway-list">
+    <div class="pathway-row">
+      <div class="flex items-center gap-3">
+        <div class="icon-box is-green" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </div>
+        <div>
+          <div class="eyebrow" style="font-size:.68rem;">Focus Area 01</div>
+          <div class="text-sm font-semibold">Survey methodology</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-sm font-semibold">Sampling methods for official surveys</div>
+        <div class="muted" style="font-size:.8rem;">Illustrative NSSTA training programme</div>
+      </div>
+      <div class="pathway-tag">Sample pathway</div>
+    </div>
+
+    <div class="pathway-row">
+      <div class="flex items-center gap-3">
+        <div class="icon-box is-green" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <div>
+          <div class="eyebrow" style="font-size:.68rem;">Focus Area 02</div>
+          <div class="text-sm font-semibold">Data quality</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-sm font-semibold">Quality in official statistics</div>
+        <div class="muted" style="font-size:.8rem;">Illustrative iGOT course module</div>
+      </div>
+      <div class="pathway-tag">Sample pathway</div>
+    </div>
+
+    <div class="pathway-row">
+      <div class="flex items-center gap-3">
+        <div class="icon-box is-green" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+        <div>
+          <div class="eyebrow" style="font-size:.68rem;">Focus Area 03</div>
+          <div class="text-sm font-semibold">Statistical communication</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-sm font-semibold">Interpreting indicators for public policy</div>
+        <div class="muted" style="font-size:.8rem;">Illustrative learning pathway</div>
+      </div>
+      <div class="pathway-tag">Sample pathway</div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

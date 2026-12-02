@@ -1,0 +1,7 @@
+@import "tailwindcss" source(none);
+
+@source "../../templates";
+@source "../../accounts";
+@source "../../assessments";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));

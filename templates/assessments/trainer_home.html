@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}My materials{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-stretch gap-3.5">
+      <span class="w-1.5 rounded-full bg-[#1E3A5F] dark:bg-sky-400 shrink-0" aria-hidden="true"></span>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">My materials</h1>
+        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+          Upload learning material, create questions and approve them for learners.
+        </p>
+      </div>
+    </div>
+    <div>
+      <a href="{% url 'assessments:upload_material' %}"
+         class="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-[#1E3A5F] dark:hover:bg-amber-600">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload Material
+      </a>
+    </div>
+  </div>
+
+  <!-- 4 KPI Metric Cards -->
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Material summary metrics">
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ total_materials }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Total Materials</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2"/>
+          <line x1="8" y1="8" x2="16" y2="8"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+          <line x1="8" y1="16" x2="12" y2="16"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ approved_materials }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Approved</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ pending_materials }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Pending Approval</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-2xl font-bold leading-none text-slate-900 dark:text-white">{{ course_count }}</div>
+        <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Total Courses</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search & Filters Bar -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="relative flex-1">
+      <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input type="search" id="material-search" placeholder="Search materials by title..."
+             aria-label="Search materials by title"
+             class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500">
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <select id="material-type-filter" aria-label="Filter by type"
+              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-sm focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+        <option value="all">All Types</option>
+        {% for t in available_types %}
+          <option value="{{ t }}">{{ t }}</option>
+        {% endfor %}
+      </select>
+      <select id="material-status-filter" aria-label="Filter by status"
+              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-sm focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+        <option value="all">All Status</option>
+        <option value="approved">Approved</option>
+        <option value="pending">Pending</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Materials Table Card -->
+  {% if materials %}
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+              <th class="py-3 pl-5 pr-3">Title</th>
+              <th class="py-3 px-3">Competency</th>
+              <th class="py-3 px-3">Type</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3">Uploaded On</th>
+              <th class="py-3 pl-3 pr-5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60" id="materials-tbody">
+            {% for m in materials %}
+              <tr class="material-row transition hover:bg-slate-50/60 dark:hover:bg-slate-800/60"
+                  data-type="{{ m.material_type }}"
+                  data-status="{% if m.is_approved_status %}approved{% else %}pending{% endif %}"
+                  data-search="{{ m.title|lower }} {{ m.competency.name|lower }}">
+                <td class="py-4 pl-5 pr-3">
+                  <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                      </svg>
+                    </span>
+                    <div class="min-w-0">
+                      <a href="{% url 'assessments:material_detail' m.pk %}" class="font-bold text-slate-900 hover:text-[#1E3A5F] dark:text-white dark:hover:text-sky-400">
+                        {{ m.title }}
+                      </a>
+                      <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {{ m.n_questions }} question{{ m.n_questions|pluralize }} &middot; {{ m.n_approved }} approved
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-4 px-3 whitespace-nowrap">
+                  <span class="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+                    {{ m.competency.name }}
+                  </span>
+                </td>
+                <td class="py-4 px-3 whitespace-nowrap text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                    {{ m.material_type }}
+                  </span>
+                </td>
+                <td class="py-4 px-3 whitespace-nowrap">
+                  {% if m.is_approved_status %}
+                    <span class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-[#1E3A5F] dark:bg-[#1E3A5F]/50 dark:text-sky-300">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                      Approved
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      Pending
+                    </span>
+                  {% endif %}
+                </td>
+                <td class="py-4 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    {{ m.created_at|date:"d M Y" }}
+                  </span>
+                </td>
+                <td class="py-4 pl-3 pr-5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-2">
+                    <a href="{% url 'assessments:material_detail' m.pk %}"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-sky-300 hover:text-[#1E3A5F] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500">
+                      <svg class="h-3.5 w-3.5 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                      </svg>
+                      View
+                    </a>
+                    <form method="post" action="{% url 'assessments:delete_material' m.pk %}"
+                          onsubmit="return confirm('Delete this material and its questions? Learner attempts for its quiz will also be deleted. This cannot be undone.');">
+                      {% csrf_token %}
+                      <button type="submit" aria-label="Delete {{ m.title }}"
+                              class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-xs transition hover:border-rose-400 hover:bg-rose-50 dark:border-rose-900/70 dark:bg-slate-800 dark:text-rose-300 dark:hover:border-rose-700 dark:hover:bg-rose-950/30">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>
+                        </svg>
+                        Delete
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div id="materials-no-matches" class="hidden border-t border-slate-100 p-8 text-center text-sm text-slate-500 dark:border-slate-700/60 dark:text-slate-400">
+        No materials match your current search or filters.
+      </div>
+
+      <div class="flex items-center justify-between border-t border-slate-200/80 bg-slate-50/50 px-5 py-3 text-xs text-slate-500 dark:border-slate-700/70 dark:bg-slate-900/30 dark:text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          Showing <span id="visible-materials-count" class="font-semibold text-slate-700 dark:text-slate-200">{{ total_materials }}</span> of {{ total_materials }} material{{ total_materials|pluralize }}
+        </span>
+      </div>
+    </div>
+  {% else %}
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+      <p>You have not uploaded any material yet.</p>
+      <a href="{% url 'assessments:upload_material' %}"
+         class="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45]">
+        Upload your first material
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  (function () {
+    const searchInput = document.getElementById("material-search");
+    const typeFilter = document.getElementById("material-type-filter");
+    const statusFilter = document.getElementById("material-status-filter");
+    const rows = document.querySelectorAll(".material-row");
+    const countEl = document.getElementById("visible-materials-count");
+    const emptyEl = document.getElementById("materials-no-matches");
+    if (!rows.length) return;
+
+    function applyFilters() {
+      const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+      const typeVal = typeFilter ? typeFilter.value : "all";
+      const statusVal = statusFilter ? statusFilter.value : "all";
+
+      let visible = 0;
+      rows.forEach((row) => {
+        const okSearch = !q || (row.dataset.search || "").includes(q);
+        const okType = typeVal === "all" || row.dataset.type === typeVal;
+        const okStatus = statusVal === "all" || row.dataset.status === statusVal;
+        const show = okSearch && okType && okStatus;
+        row.classList.toggle("hidden", !show);
+        if (show) visible += 1;
+      });
+
+      if (countEl) countEl.textContent = String(visible);
+      if (emptyEl) emptyEl.classList.toggle("hidden", visible > 0);
+    }
+
+    if (searchInput) searchInput.addEventListener("input", applyFilters);
+    if (typeFilter) typeFilter.addEventListener("change", applyFilters);
+    if (statusFilter) statusFilter.addEventListener("change", applyFilters);
+  })();
+</script>
+{% endblock %}

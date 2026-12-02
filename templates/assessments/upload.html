@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block title %}Upload material{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex items-stretch gap-3.5">
+    <span class="w-1.5 rounded-full bg-[#1E3A5F] dark:bg-sky-400 shrink-0" aria-hidden="true"></span>
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Upload learning material</h1>
+      <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+        Add new learning content for learners. You can upload a PDF/TXT file or paste the text directly.
+      </p>
+    </div>
+  </div>
+
+  <!-- 2-Column Layout: Form Card + Guidelines Sidebar -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+    <!-- Left: Upload Form Card -->
+    <form method="post" enctype="multipart/form-data" novalidate
+          class="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 lg:col-span-8">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200" role="alert">
+          {% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- Title -->
+      <div>
+        <label for="{{ form.title.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Title <span class="text-rose-600">*</span>
+        </label>
+        <input type="text"
+               name="{{ form.title.html_name }}"
+               id="{{ form.title.id_for_label }}"
+               value="{{ form.title.value|default:'' }}"
+               placeholder="Enter a descriptive title (e.g., Basics of Sampling Methods)"
+               required
+               class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:placeholder-slate-500">
+        {% if form.title.errors %}
+          <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.title.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Competency -->
+      <div>
+        <label for="{{ form.competency.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Competency <span class="text-rose-600">*</span>
+        </label>
+        <select name="{{ form.competency.html_name }}"
+                id="{{ form.competency.id_for_label }}"
+                required
+                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+          <option value="">Select a competency</option>
+          {% for value, label in form.competency.field.choices %}
+            {% if value %}
+              <option value="{{ value }}" {% if form.competency.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+        {% if form.competency.errors %}
+          <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.competency.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Material source -->
+      <div>
+        <span class="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Material source <span class="text-rose-600">*</span>
+        </span>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="source-card flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition"
+                 data-source-option="file">
+            <input type="radio" name="material_source" value="file" class="sr-only" checked>
+            <span class="source-radio flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2">
+              <span class="source-dot h-2.5 w-2.5 rounded-full"></span>
+            </span>
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-[#1E3A5F] dark:bg-[#1E3A5F]/40 dark:text-sky-300">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <polyline points="9 15 12 12 15 15"/>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 dark:text-white">Upload a file</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">PDF or TXT (up to {{ max_upload_mb }} MB)</div>
+            </div>
+          </label>
+
+          <label class="source-card flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition"
+                 data-source-option="text">
+            <input type="radio" name="material_source" value="text" class="sr-only">
+            <span class="source-radio flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2">
+              <span class="source-dot h-2.5 w-2.5 rounded-full"></span>
+            </span>
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-700/70 dark:text-slate-300">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <line x1="8" y1="8" x2="16" y2="8"/>
+                <line x1="8" y1="12" x2="16" y2="12"/>
+                <line x1="8" y1="16" x2="12" y2="16"/>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 dark:text-white">Paste text</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">Add the material content directly</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- File Upload Panel -->
+      <div id="panel-file">
+        <label for="{{ form.file.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Upload file <span class="text-rose-600">*</span>
+        </label>
+        <div id="dropzone"
+             class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-sky-300/80 bg-sky-50/35 px-6 py-8 text-center transition dark:border-sky-700/60 dark:bg-slate-900/20">
+          <div class="flex h-12 w-12 items-center justify-center rounded-full bg-sky-100/80 text-[#1E3A5F] dark:bg-[#1E3A5F]/50 dark:text-sky-300">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">Drag and drop your file here, or</p>
+          <input type="file"
+                 name="{{ form.file.html_name }}"
+                 id="{{ form.file.id_for_label }}"
+                 accept=".pdf,.txt"
+                 class="sr-only">
+          <button type="button" id="choose-file-btn"
+                  class="mt-2.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+            Choose File
+          </button>
+          <p id="selected-file-name" class="mt-2.5 hidden text-xs font-semibold text-[#1E3A5F] dark:text-sky-400"></p>
+          <p id="file-size-warning" class="mt-1.5 hidden text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            Supported formats: PDF, TXT &nbsp;|&nbsp; Max size: {{ max_upload_mb }} MB
+          </p>
+        </div>
+        {% if form.file.errors %}
+          <p class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.file.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Paste Text Panel -->
+      <div id="panel-text" class="hidden">
+        <label for="{{ form.text.id_for_label }}" class="mb-1.5 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Material text <span class="text-rose-600">*</span>
+        </label>
+        <textarea name="{{ form.text.html_name }}"
+                  id="{{ form.text.id_for_label }}"
+                  rows="7"
+                  placeholder="Paste the learning material or methodology notes here..."
+                  class="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:placeholder-slate-500">{{ form.text.value|default:'' }}</textarea>
+        {% if form.text.errors %}
+          <p class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.text.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Submit & Cancel -->
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <button type="submit"
+                class="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-[#1E3A5F] dark:hover:bg-amber-600">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Save material
+        </button>
+        <a href="{% url 'assessments:trainer_home' %}"
+           class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          Cancel
+        </a>
+      </div>
+    </form>
+
+    <!-- Right: Guidelines Sidebar -->
+    <aside class="rounded-2xl border border-sky-200/70 bg-sky-50/70 p-5 sm:p-6 shadow-sm dark:border-slate-700/50 dark:bg-slate-900/25 lg:col-span-4" aria-label="Upload guidelines">
+      <div class="flex items-center gap-2 border-b border-sky-200/70 pb-3 dark:border-slate-700/50">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full border border-slate-400/60 text-xs font-bold text-slate-700 dark:text-slate-200">i</span>
+        <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Guidelines</h2>
+      </div>
+      <ul class="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
+        <li class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Use a clear and relevant title.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Choose the right competency.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Upload a text-based PDF or TXT file (up to {{ max_upload_mb }} MB).</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Or paste the material content directly.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Ensure the content is accurate and learner-friendly.</span>
+        </li>
+      </ul>
+    </aside>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    const sourceCards = document.querySelectorAll(".source-card");
+    const panelFile = document.getElementById("panel-file");
+    const panelText = document.getElementById("panel-text");
+    const fileInput = document.getElementById("{{ form.file.id_for_label }}");
+    const textInput = document.getElementById("{{ form.text.id_for_label }}");
+    const chooseBtn = document.getElementById("choose-file-btn");
+    const dropzone = document.getElementById("dropzone");
+    const fileNameEl = document.getElementById("selected-file-name");
+    const warningEl = document.getElementById("file-size-warning");
+
+    function setSource(mode) {
+      sourceCards.forEach((card) => {
+        const active = card.dataset.sourceOption === mode;
+        const radio = card.querySelector("input[type=radio]");
+        const ring = card.querySelector(".source-radio");
+        const dot = card.querySelector(".source-dot");
+        if (radio) radio.checked = active;
+
+        card.classList.toggle("border-sky-500", active);
+        card.classList.toggle("bg-sky-50/50", active);
+        card.classList.toggle("dark:border-sky-500", active);
+        card.classList.toggle("dark:bg-slate-900/30", active);
+
+        card.classList.toggle("border-slate-200", !active);
+        card.classList.toggle("bg-white", !active);
+        card.classList.toggle("dark:border-slate-700", !active);
+        card.classList.toggle("dark:bg-slate-800/70", !active);
+
+        if (ring) {
+          ring.classList.toggle("border-[#1E3A5F]", active);
+          ring.classList.toggle("border-slate-300", !active);
+          ring.classList.toggle("dark:border-slate-600", !active);
+        }
+        if (dot) {
+          dot.classList.toggle("bg-[#1E3A5F]", active);
+          dot.classList.toggle("bg-transparent", !active);
+        }
+      });
+
+      if (panelFile && panelText) {
+        panelFile.classList.toggle("hidden", mode !== "file");
+        panelText.classList.toggle("hidden", mode !== "text");
+      }
+    }
+
+    function updateFilePreview(file) {
+      if (!file) {
+        fileNameEl.classList.add("hidden");
+        warningEl.classList.add("hidden");
+        return;
+      }
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      fileNameEl.textContent = `Selected: ${file.name} (${sizeMb} MB)`;
+      fileNameEl.classList.remove("hidden");
+
+      if (file.size > maxBytes) {
+        warningEl.textContent = `File exceeds the {{ max_upload_mb }} MB limit.`;
+        warningEl.classList.remove("hidden");
+      } else {
+        warningEl.classList.add("hidden");
+      }
+    }
+
+    sourceCards.forEach((card) => {
+      card.addEventListener("click", () => setSource(card.dataset.sourceOption));
+    });
+
+    if (chooseBtn && fileInput) {
+      chooseBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => updateFilePreview(fileInput.files[0]));
+    }
+
+    if (dropzone && fileInput) {
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("border-[#1E3A5F]", "bg-sky-50/70");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("border-[#1E3A5F]", "bg-sky-50/70");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          fileInput.files = e.dataTransfer.files;
+          updateFilePreview(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // Default to "text" if text was submitted without a file
+    const initialMode = (textInput && textInput.value.trim() && !(fileInput && fileInput.files.length)) ? "text" : "file";
+    setSource(initialMode);
+  })();
+</script>
+{% endblock %}

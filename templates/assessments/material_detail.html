@@ -1,0 +1,634 @@
+{% extends "base.html" %}
+{% block title %}{{ material.title }}{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <!-- Breadcrumb & Header -->
+  <div class="space-y-2">
+    <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
+      <a href="{% url 'assessments:trainer_home' %}" class="inline-flex items-center gap-1 font-medium text-[#1E3A5F] hover:underline dark:text-sky-400">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        My materials
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="truncate font-medium text-slate-700 dark:text-slate-300">{{ material.title }}</span>
+    </nav>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-stretch gap-3.5">
+        <span class="w-1.5 rounded-full bg-[#1E3A5F] dark:bg-sky-400 shrink-0" aria-hidden="true"></span>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ material.title }}</h1>
+          <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+            {{ material.competency.name }} &middot; {{ source_label }} &middot; {{ word_count }} word{{ word_count|pluralize }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <form method="post" action="{% url 'assessments:generate' material.pk %}">
+          {% csrf_token %}
+          <button type="submit" id="generate-btn"
+                  onclick="this.disabled=true; this.textContent='Generating…'; this.form.submit();"
+                  class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+            <svg class="h-4 w-4 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/>
+            </svg>
+            Generate questions
+          </button>
+        </form>
+
+        <button type="button" id="top-approve-selected-btn"
+                class="approve-selected-trigger inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Approve selected
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Layout -->
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+    <!-- Left Column: Source Preview + Generated Questions -->
+    <div class="space-y-6 lg:col-span-8">
+      <!-- 1. Better Source Preview Card -->
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90" aria-label="Source preview">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4 dark:border-slate-700/70">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-xs font-bold text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60">
+              {{ file_badge }}
+            </span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="truncate text-sm font-bold text-slate-900 dark:text-white">{{ file_name }}</span>
+                {% if has_extracted_text %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#1E3A5F] dark:bg-sky-900/50 dark:text-sky-300">
+                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                    Text extracted
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                    No text extracted
+                  </span>
+                {% endif %}
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Uploaded {{ material.created_at|date:"d M Y" }}</p>
+            </div>
+          </div>
+
+          {% if material.text|length > 600 %}
+            <button type="button" id="toggle-full-text-btn"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span id="toggle-full-text-label">View full text</span>
+            </button>
+          {% endif %}
+        </div>
+
+        <div class="mt-4">
+          <h2 class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" style="font-family: var(--font-body);">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+            </svg>
+            Text preview
+          </h2>
+          <div id="text-preview-short" class="whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            {{ preview }}{% if material.text|length > 600 %}...{% endif %}
+          </div>
+          {% if material.text|length > 600 %}
+            <div id="text-preview-full" class="hidden max-h-96 overflow-y-auto whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+              {{ material.text }}
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- 2. Generated Questions Management -->
+      <section class="space-y-4" aria-label="Generated questions">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Generated questions</h2>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {{ total_questions }} question{{ total_questions|pluralize }} &middot; {{ draft_count }} draft{{ draft_count|pluralize }} &middot; {{ approved_count }} approved
+          </p>
+        </div>
+
+        <!-- Search, Filter Tabs & Sort -->
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="relative flex-1">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="question-search" placeholder="Search questions..."
+                   aria-label="Search questions"
+                   class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500">
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800" role="tablist" aria-label="Question status filter">
+              <button type="button" data-qfilter="all"
+                      class="q-filter-btn rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-semibold text-white transition dark:bg-sky-500 dark:text-slate-950">
+                All ({{ total_questions }})
+              </button>
+              <button type="button" data-qfilter="draft"
+                      class="q-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+                Draft ({{ draft_count }})
+              </button>
+              <button type="button" data-qfilter="approved"
+                      class="q-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+                Approved ({{ approved_count }})
+              </button>
+            </div>
+
+            <select id="question-sort" aria-label="Sort questions"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-xs focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+              <option value="oldest">Sort: Oldest first</option>
+              <option value="newest">Sort: Newest first</option>
+              <option value="difficulty">Sort: Difficulty</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hidden form used to submit checked question IDs to approve_selected -->
+        <form method="post" action="{% url 'assessments:approve_selected' material.pk %}" id="approve-selected-form" class="hidden">
+          {% csrf_token %}
+          <div id="approve-selected-inputs"></div>
+        </form>
+
+        <!-- Question Cards -->
+        {% if questions %}
+          <div class="space-y-4" id="question-cards-container">
+            {% for q in questions %}
+              <article class="question-card rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition dark:border-slate-700/70 dark:bg-slate-800/90"
+                       data-qid="{{ q.pk }}"
+                       data-order="{{ forloop.counter0 }}"
+                       data-status="{{ q.status }}"
+                       data-difficulty="{{ q.difficulty }}"
+                       data-search="{{ q.text|lower }} {{ q.option_a|lower }} {{ q.option_b|lower }} {{ q.option_c|lower }} {{ q.option_d|lower }} {{ q.explanation|lower }}">
+                <!-- Card Top Row -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <input type="checkbox"
+                           class="question-select-cb mt-1 h-4 w-4 rounded border-slate-300 text-[#1E3A5F] focus:ring-[#1E3A5F] dark:border-slate-600 dark:bg-slate-700"
+                           value="{{ q.pk }}"
+                           data-status="{{ q.status }}"
+                           aria-label="Select question {{ forloop.counter }}">
+                    <div class="flex flex-wrap items-start gap-2.5 min-w-0">
+                      <span class="inline-flex shrink-0 items-center rounded-md bg-sky-100 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A5F] dark:bg-sky-900/60 dark:text-sky-300">
+                        Q{{ forloop.counter }}
+                      </span>
+                      <h3 class="text-sm sm:text-base font-bold leading-snug text-slate-900 dark:text-white" style="font-family: var(--font-body);">
+                        {{ q.text }}
+                      </h3>
+                    </div>
+                  </div>
+
+                  {% if q.status == "approved" %}
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-[#1E3A5F] dark:bg-sky-900/50 dark:text-sky-300">
+                      Approved
+                    </span>
+                  {% else %}
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                      Draft
+                    </span>
+                  {% endif %}
+                </div>
+
+                <!-- 2x2 Options Grid -->
+                <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 pl-7">
+                  {% for letter, option in q.options %}
+                    {% if letter == q.correct %}
+                      <div class="flex items-center justify-between gap-2 rounded-xl border border-[#1E3A5F]/40 bg-sky-50/80 px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:border-sky-500/60 dark:bg-sky-950/40 dark:text-white">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[#1E3A5F] dark:border-sky-400">
+                            <span class="h-2 w-2 rounded-full bg-[#1E3A5F] dark:bg-sky-400"></span>
+                          </span>
+                          <span class="truncate">{{ letter }}. {{ option }}</span>
+                        </span>
+                        <svg class="h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      </div>
+                    {% else %}
+                      <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+                        <span class="h-4 w-4 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span>
+                        <span class="truncate">{{ letter }}. {{ option }}</span>
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+
+                {% if q.explanation %}
+                  <p class="mt-3 pl-7 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">Explanation:</span> {{ q.explanation }}
+                  </p>
+                {% endif %}
+
+                <!-- Card Footer -->
+                <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 pl-7 dark:border-slate-700/60">
+                  <div class="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Correct answer:
+                    <span class="font-semibold text-[#1E3A5F] dark:text-sky-400">
+                      {{ q.correct }}.
+                      {% if q.correct == "A" %}{{ q.option_a }}{% elif q.correct == "B" %}{{ q.option_b }}{% elif q.correct == "C" %}{{ q.option_c }}{% else %}{{ q.option_d }}{% endif %}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-700/70 dark:text-slate-300">
+                      {{ q.competency.name }}
+                    </span>
+                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {% if q.difficulty == 'hard' %}bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300{% elif q.difficulty == 'medium' %}bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300{% else %}bg-sky-100 text-[#1E3A5F] dark:bg-sky-900/50 dark:text-sky-300{% endif %}">
+                      {{ q.get_difficulty_display }}
+                    </span>
+
+                    <button type="button"
+                            class="open-edit-drawer-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#1E3A5F] transition hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-slate-700"
+                            data-edit-url="{% url 'assessments:edit_question' material.pk q.pk %}"
+                            data-text="{{ q.text|escapejs }}"
+                            data-option-a="{{ q.option_a|escapejs }}"
+                            data-option-b="{{ q.option_b|escapejs }}"
+                            data-option-c="{{ q.option_c|escapejs }}"
+                            data-option-d="{{ q.option_d|escapejs }}"
+                            data-correct="{{ q.correct }}"
+                            data-explanation="{{ q.explanation|escapejs }}"
+                            data-difficulty="{{ q.difficulty }}"
+                            data-status="{{ q.status }}">
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                      </svg>
+                      Edit
+                    </button>
+
+                    <form method="post" action="{% url 'assessments:delete_question' material.pk q.pk %}"
+                          onsubmit="return confirm('Delete this question?')" class="inline">
+                      {% csrf_token %}
+                      <button type="submit"
+                              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>
+                        </svg>
+                        Delete
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+          <div id="questions-no-matches" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+            No questions match your current search or filter.
+          </div>
+        {% else %}
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
+            No questions yet. Click <strong>Generate questions</strong> to use AI, or add questions in the admin site.
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Right Sidebar: Review Progress & Quick Actions -->
+    <aside class="space-y-5 lg:col-span-4" aria-label="Review controls">
+      <!-- Review Progress Card -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90">
+        <div class="flex items-center gap-2">
+          <svg class="h-4 w-4 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 20V10M12 20V4M6 20v-6"/>
+          </svg>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Review progress</h2>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>Approval status</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-200">{{ approved_count }} / {{ total_questions }} approved</span>
+        </div>
+
+        <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div class="h-full rounded-full bg-[#1E3A5F] dark:bg-sky-400" style="width: {{ approved_pct }}%"></div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-900/50">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Draft</div>
+            <div class="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400">{{ draft_count }}</div>
+          </div>
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-900/50">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Approved</div>
+            <div class="mt-1 text-xl font-bold text-[#1E3A5F] dark:text-sky-400">{{ approved_count }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions Card -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/70 dark:bg-slate-800/90 space-y-3">
+        <div class="flex items-center gap-2">
+          <svg class="h-4 w-4 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Quick actions</h2>
+        </div>
+
+        <button type="button" id="select-all-drafts-btn"
+                class="flex w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-800">
+          <span id="select-all-drafts-box" class="flex h-4 w-4 items-center justify-center rounded border border-slate-400 bg-white dark:border-slate-500 dark:bg-slate-800"></span>
+          <span>Select all drafts</span>
+        </button>
+
+        <button type="button"
+                class="approve-selected-trigger flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Approve selected (<span id="selected-count-label">0</span>)
+        </button>
+
+        {% if draft_count > 0 %}
+          <form method="post" action="{% url 'assessments:approve_all' material.pk %}"
+                onsubmit="return confirm('Approve all {{ draft_count }} draft question(s) without further edits?')">
+            {% csrf_token %}
+            <button type="submit"
+                    class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+              Approve all drafts
+            </button>
+          </form>
+        {% endif %}
+
+        <div class="flex items-start gap-2.5 rounded-xl border border-sky-200/80 bg-sky-50/70 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>Review AI-generated questions before publishing so learners only see verified answers.</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Right-side Edit Question Drawer -->
+<div id="edit-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[1px]" aria-hidden="true"></div>
+<aside id="edit-question-drawer"
+       class="fixed inset-y-0 right-0 z-50 hidden w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="edit-drawer-title">
+  <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-700">
+    <div class="flex items-center gap-2.5">
+      <svg class="h-5 w-5 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+      <h2 id="edit-drawer-title" class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: var(--font-body);">Edit question</h2>
+    </div>
+    <button type="button" id="close-edit-drawer-btn" aria-label="Close edit panel"
+            class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <form method="post" id="edit-drawer-form" class="flex flex-1 flex-col overflow-y-auto px-5 py-4 space-y-4">
+    {% csrf_token %}
+    <div>
+      <label for="drawer-text" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Question</label>
+      <textarea id="drawer-text" name="text" rows="3" required
+                class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"></textarea>
+    </div>
+
+    <div>
+      <label for="drawer-option-a" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Option A</label>
+      <input id="drawer-option-a" name="option_a" type="text" required
+             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+    </div>
+
+    <div>
+      <label for="drawer-option-b" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Option B</label>
+      <input id="drawer-option-b" name="option_b" type="text" required
+             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+    </div>
+
+    <div>
+      <label for="drawer-option-c" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Option C</label>
+      <input id="drawer-option-c" name="option_c" type="text" required
+             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+    </div>
+
+    <div>
+      <label for="drawer-option-d" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Option D</label>
+      <input id="drawer-option-d" name="option_d" type="text" required
+             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+    </div>
+
+    <div>
+      <label for="drawer-correct" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Correct answer</label>
+      <select id="drawer-correct" name="correct"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="drawer-explanation" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Explanation</label>
+      <textarea id="drawer-explanation" name="explanation" rows="3" required
+                class="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"></textarea>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label for="drawer-difficulty" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Difficulty</label>
+        <select id="drawer-difficulty" name="difficulty"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+      <div>
+        <label for="drawer-status" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Status</label>
+        <select id="drawer-status" name="status"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+          <option value="draft">Draft</option>
+          <option value="approved">Approved</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+      <button type="submit"
+              class="flex-1 rounded-xl bg-[#1E3A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#152A45] dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400">
+        Save changes
+      </button>
+      <button type="button" id="cancel-edit-drawer-btn"
+              class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+        Cancel
+      </button>
+    </div>
+  </form>
+</aside>
+
+<script>
+  (function () {
+    // 1. Toggle full extracted text
+    const toggleTextBtn = document.getElementById("toggle-full-text-btn");
+    const shortPreview = document.getElementById("text-preview-short");
+    const fullPreview = document.getElementById("text-preview-full");
+    const toggleLabel = document.getElementById("toggle-full-text-label");
+    if (toggleTextBtn && shortPreview && fullPreview) {
+      toggleTextBtn.addEventListener("click", () => {
+        const showFull = fullPreview.classList.contains("hidden");
+        fullPreview.classList.toggle("hidden", !showFull);
+        shortPreview.classList.toggle("hidden", showFull);
+        if (toggleLabel) toggleLabel.textContent = showFull ? "Hide full text" : "View full text";
+      });
+    }
+
+    // 2. Question search, filter, sort
+    const searchInput = document.getElementById("question-search");
+    const filterBtns = document.querySelectorAll(".q-filter-btn");
+    const sortSelect = document.getElementById("question-sort");
+    const container = document.getElementById("question-cards-container");
+    const noMatches = document.getElementById("questions-no-matches");
+    let activeFilter = "all";
+    const diffRank = { easy: 1, medium: 2, hard: 3 };
+
+    function updateQuestions() {
+      if (!container) return;
+      const cards = Array.from(container.querySelectorAll(".question-card"));
+      const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const okStatus = activeFilter === "all" || card.dataset.status === activeFilter;
+        const okSearch = !q || (card.dataset.search || "").includes(q);
+        const show = okStatus && okSearch;
+        card.classList.toggle("hidden", !show);
+        if (show) visible += 1;
+      });
+
+      const mode = sortSelect ? sortSelect.value : "oldest";
+      const sorted = [...cards].sort((a, b) => {
+        if (mode === "newest") return Number(b.dataset.order) - Number(a.dataset.order);
+        if (mode === "difficulty") return (diffRank[a.dataset.difficulty] || 9) - (diffRank[b.dataset.difficulty] || 9);
+        return Number(a.dataset.order) - Number(b.dataset.order);
+      });
+      sorted.forEach((c) => container.appendChild(c));
+
+      if (noMatches) noMatches.classList.toggle("hidden", visible > 0);
+    }
+
+    const activeTabClasses = ["bg-[#1E3A5F]", "text-white", "dark:bg-sky-500", "dark:text-slate-950"];
+    const inactiveTabClasses = ["text-slate-600", "hover:text-slate-900", "dark:text-slate-300", "dark:hover:text-white"];
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.qfilter;
+        filterBtns.forEach((b) => {
+          const isCurrent = b === btn;
+          activeTabClasses.forEach((c) => b.classList.toggle(c, isCurrent));
+          inactiveTabClasses.forEach((c) => b.classList.toggle(c, !isCurrent));
+        });
+        updateQuestions();
+      });
+    });
+
+    if (searchInput) searchInput.addEventListener("input", updateQuestions);
+    if (sortSelect) sortSelect.addEventListener("change", updateQuestions);
+
+    // 3. Selection checkboxes & Approve selected
+    const checkboxes = document.querySelectorAll(".question-select-cb");
+    const selectAllDraftsBtn = document.getElementById("select-all-drafts-btn");
+    const selectAllBox = document.getElementById("select-all-drafts-box");
+    const selectedCountLabel = document.getElementById("selected-count-label");
+    const approveTriggers = document.querySelectorAll(".approve-selected-trigger");
+    const approveForm = document.getElementById("approve-selected-form");
+    const approveInputs = document.getElementById("approve-selected-inputs");
+
+    function syncSelectedCount() {
+      const checked = Array.from(checkboxes).filter((cb) => cb.checked);
+      if (selectedCountLabel) selectedCountLabel.textContent = String(checked.length);
+      const draftCbs = Array.from(checkboxes).filter((cb) => cb.dataset.status === "draft");
+      const allDraftsChecked = draftCbs.length > 0 && draftCbs.every((cb) => cb.checked);
+      if (selectAllBox) {
+        selectAllBox.innerHTML = allDraftsChecked
+          ? '<svg class="h-3 w-3 text-[#1E3A5F] dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>'
+          : "";
+      }
+    }
+
+    checkboxes.forEach((cb) => cb.addEventListener("change", syncSelectedCount));
+
+    if (selectAllDraftsBtn) {
+      selectAllDraftsBtn.addEventListener("click", () => {
+        const draftCbs = Array.from(checkboxes).filter((cb) => cb.dataset.status === "draft");
+        const shouldCheck = !draftCbs.every((cb) => cb.checked);
+        draftCbs.forEach((cb) => { cb.checked = shouldCheck; });
+        syncSelectedCount();
+      });
+    }
+
+    approveTriggers.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const checked = Array.from(checkboxes).filter((cb) => cb.checked);
+        if (!checked.length) {
+          alert("Select at least one draft question to approve.");
+          return;
+        }
+        approveInputs.innerHTML = "";
+        checked.forEach((cb) => {
+          const inp = document.createElement("input");
+          inp.type = "hidden";
+          inp.name = "question_ids";
+          inp.value = cb.value;
+          approveInputs.appendChild(inp);
+        });
+        approveForm.submit();
+      });
+    });
+
+    // 4. Right-side Edit Question Drawer
+    const drawer = document.getElementById("edit-question-drawer");
+    const backdrop = document.getElementById("edit-drawer-backdrop");
+    const drawerForm = document.getElementById("edit-drawer-form");
+    const closeBtn = document.getElementById("close-edit-drawer-btn");
+    const cancelBtn = document.getElementById("cancel-edit-drawer-btn");
+
+    function openDrawer(btn) {
+      drawerForm.action = btn.dataset.editUrl;
+      document.getElementById("drawer-text").value = btn.dataset.text || "";
+      document.getElementById("drawer-option-a").value = btn.dataset.optionA || "";
+      document.getElementById("drawer-option-b").value = btn.dataset.optionB || "";
+      document.getElementById("drawer-option-c").value = btn.dataset.optionC || "";
+      document.getElementById("drawer-option-d").value = btn.dataset.optionD || "";
+      document.getElementById("drawer-correct").value = btn.dataset.correct || "A";
+      document.getElementById("drawer-explanation").value = btn.dataset.explanation || "";
+      document.getElementById("drawer-difficulty").value = btn.dataset.difficulty || "medium";
+      document.getElementById("drawer-status").value = btn.dataset.status || "draft";
+
+      backdrop.classList.remove("hidden");
+      drawer.classList.remove("hidden");
+      drawer.classList.add("flex");
+      document.getElementById("drawer-text").focus();
+    }
+
+    function closeDrawer() {
+      drawer.classList.add("hidden");
+      drawer.classList.remove("flex");
+      backdrop.classList.add("hidden");
+    }
+
+    document.querySelectorAll(".open-edit-drawer-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openDrawer(btn));
+    });
+    if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeDrawer);
+    if (backdrop) backdrop.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !drawer.classList.contains("hidden")) closeDrawer();
+    });
+  })();
+</script>
+{% endblock %}
