@@ -23,7 +23,7 @@
         <input type="text" name="username" id="{{ form.username.id_for_label }}"
                value="{{ form.username.value|default:'' }}"
                class="field-control{% if form.username.errors %} field-error{% endif %}"
-               placeholder="Enter username (e.g. learner1 or trainer1)" required autofocus>
+               placeholder="Enter username" required autofocus>
         {% for err in form.username.errors %}<div class="field-error-text">{{ err }}</div>{% endfor %}
       </div>
 

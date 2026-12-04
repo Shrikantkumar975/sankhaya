@@ -1,0 +1,64 @@
+<script>
+  window.createListPagination = function (container, selector, pageSize, controlsTarget) {
+    const items = Array.from(container.querySelectorAll(selector));
+    let filteredItems = items;
+    let currentPage = 1;
+    const controls = controlsTarget || document.createElement("nav");
+    controls.className = "flex items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/50 px-5 py-3 text-xs text-slate-600 dark:border-slate-700/70 dark:bg-slate-900/30 dark:text-slate-400";
+    controls.setAttribute("aria-label", "List pagination");
+    controls.setAttribute("role", "navigation");
+
+    const summary = document.createElement("span");
+    summary.setAttribute("aria-live", "polite");
+    const buttonGroup = document.createElement("div");
+    buttonGroup.className = "flex items-center gap-1.5";
+    const buttons = [
+      { text: "<<", label: "First" },
+      { text: "<", label: "Previous" },
+      { text: ">", label: "Next" },
+      { text: ">>", label: "Last" }
+    ].map(({ text, label }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.className = "rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700";
+      button.setAttribute("aria-label", label + " page");
+      buttonGroup.appendChild(button);
+      return button;
+    });
+    controls.replaceChildren(summary, buttonGroup);
+    if (!controlsTarget) container.insertAdjacentElement("afterend", controls);
+
+    function render() {
+      const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      items.forEach((item) => item.classList.add("hidden"));
+      filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+        .forEach((item) => item.classList.remove("hidden"));
+      const start = filteredItems.length ? (currentPage - 1) * pageSize + 1 : 0;
+      const end = Math.min(currentPage * pageSize, filteredItems.length);
+      summary.textContent = "Showing " + start + "-" + end + " of " + filteredItems.length;
+      controls.classList.toggle("hidden", filteredItems.length <= pageSize);
+      buttons.forEach((button, index) => {
+        button.disabled = index < 2 ? currentPage === 1 : currentPage === pageCount;
+      });
+    }
+
+    buttons.forEach((button, index) => {
+      button.addEventListener("click", () => {
+        const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+        currentPage = [1, currentPage - 1, currentPage + 1, pageCount][index];
+        render();
+      });
+    });
+
+    render();
+    return {
+      update(nextItems) {
+        filteredItems = nextItems;
+        currentPage = 1;
+        render();
+      }
+    };
+  };
+</script>

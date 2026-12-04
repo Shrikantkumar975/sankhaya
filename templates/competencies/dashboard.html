@@ -172,9 +172,9 @@
                   </div>
                 </div>
 
-                <div class="space-y-2 sm:col-span-8">
+                <div class="space-y-2 sm:col-span-8 domain-competency-list">
                   {% for row in domain.rows %}
-                    <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                    <div class="grid grid-cols-12 items-center gap-2 text-xs competency-row">
                       <span class="col-span-5 truncate text-slate-700 dark:text-slate-300" title="{{ row.competency.name }}">{{ row.competency.name }}</span>
                       <div class="relative col-span-5 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/80"
                            role="img"
@@ -211,7 +211,7 @@
         <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Competencies below the {{ threshold }}% level.</p>
       </div>
 
-      <div class="mt-4 flex-1 space-y-2.5">
+      <div class="mt-4 flex-1 space-y-2.5" id="dashboard-skill-gap-list">
         {% if gaps %}
           {% for gap in gaps %}
             <a href="{% url 'catalog:course_list' %}?competency={{ gap.competency.pk }}"
@@ -367,4 +367,12 @@
     </section>
   </div>
 </div>
+{% include "includes/list_pagination.html" %}
+<script>
+  document.querySelectorAll(".domain-competency-list").forEach((list) => {
+    window.createListPagination(list, ":scope > .competency-row", 5);
+  });
+  const skillGapList = document.getElementById("dashboard-skill-gap-list");
+  if (skillGapList) window.createListPagination(skillGapList, ":scope > a", 5);
+</script>
 {% endblock %}

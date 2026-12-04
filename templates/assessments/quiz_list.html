@@ -176,12 +176,15 @@
   {% endif %}
 </div>
 
+{% include "includes/list_pagination.html" %}
 <script>
   (function () {
     const buttons = document.querySelectorAll(".quiz-filter-btn");
     const searchInput = document.getElementById("quiz-search");
     const rows = document.querySelectorAll(".quiz-row");
     const emptyNotice = document.getElementById("quiz-no-matches");
+    const container = document.getElementById("quiz-list-container");
+    const pagination = container ? window.createListPagination(container, ".quiz-row", 5) : null;
     let activeFilter = "all";
 
     const activeClasses = ["bg-[#1E3A5F]", "text-white", "shadow-sm", "dark:bg-[#1E3A5F]"];
@@ -192,8 +195,7 @@
 
     function applyFilter() {
       const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-      let visible = 0;
-      rows.forEach((row) => {
+      const matches = Array.from(rows).filter((row) => {
         const status = row.dataset.status;
         const passed = row.dataset.passed === "true";
         const text = row.dataset.search || "";
@@ -205,12 +207,11 @@
           (activeFilter === "passed" && passed);
         const matchesSearch = !q || text.includes(q);
 
-        const show = matchesTab && matchesSearch;
-        row.classList.toggle("hidden", !show);
-        if (show) visible += 1;
+        return matchesTab && matchesSearch;
       });
+      if (pagination) pagination.update(matches);
       if (emptyNotice) {
-        emptyNotice.classList.toggle("hidden", visible > 0 || rows.length === 0);
+        emptyNotice.classList.toggle("hidden", matches.length > 0 || rows.length === 0);
       }
     }
 
@@ -230,6 +231,7 @@
     if (searchInput) {
       searchInput.addEventListener("input", applyFilter);
     }
+    applyFilter();
   })();
 </script>
 {% endblock %}

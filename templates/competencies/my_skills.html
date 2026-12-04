@@ -18,16 +18,18 @@
   {% regroup table by competency.domain as groups %}
   {% for group in groups %}
     <h2 class="ledger-domain">{{ group.list.0.competency.get_domain_display }}</h2>
-    {% for row in group.list %}
-      <div class="ledger-row">
-        <span>{{ row.competency.name }}</span>
-        <div class="meter" role="img" aria-label="{{ row.competency.name }}: {% if row.score is None %}not assessed{% else %}{{ row.score|floatformat:'0' }} percent{% endif %}">
-          {% if row.score is not None %}<div class="meter-fill {% if row.is_gap %}is-gap{% endif %}" style="width: {{ row.score|floatformat:'0' }}%"></div>{% endif %}
-          <span class="meter-tick" style="left: {{ threshold }}%"></span>
+    <div class="competency-group">
+      {% for row in group.list %}
+        <div class="ledger-row">
+          <span>{{ row.competency.name }}</span>
+          <div class="meter" role="img" aria-label="{{ row.competency.name }}: {% if row.score is None %}not assessed{% else %}{{ row.score|floatformat:'0' }} percent{% endif %}">
+            {% if row.score is not None %}<div class="meter-fill {% if row.is_gap %}is-gap{% endif %}" style="width: {{ row.score|floatformat:'0' }}%"></div>{% endif %}
+            <span class="meter-tick" style="left: {{ threshold }}%"></span>
+          </div>
+          <span class="ledger-value">{% if row.score is None %}<span class="muted">Not assessed</span>{% else %}{{ row.score|floatformat:"0" }}%{% endif %}</span>
         </div>
-        <span class="ledger-value">{% if row.score is None %}<span class="muted">Not assessed</span>{% else %}{{ row.score|floatformat:"0" }}%{% endif %}</span>
-      </div>
-    {% endfor %}
+      {% endfor %}
+    </div>
   {% empty %}
     <div class="empty mt-3">No competencies have been configured yet.</div>
   {% endfor %}
@@ -37,7 +39,7 @@
   <div>
     <h2 class="text-xl font-semibold">Skill gaps</h2>
     {% if gaps %}
-      <ul class="list-none mb-3 pl-0">
+      <ul class="list-none mb-3 pl-0" id="my-skill-gap-list">
         {% for gap in gaps %}
           <li class="flex items-center justify-between gap-2 border-b py-2">
             <span>{{ gap.competency.name }} <span class="muted">({{ gap.score|floatformat:"0" }}%)</span></span>
@@ -74,4 +76,14 @@
     {% endif %}
   </div>
 </div>
+{% include "includes/list_pagination.html" %}
+<script>
+  (function () {
+    document.querySelectorAll(".competency-group").forEach((group) => {
+      window.createListPagination(group, ":scope > .ledger-row", 5);
+    });
+    const gapList = document.getElementById("my-skill-gap-list");
+    if (gapList) window.createListPagination(gapList, ":scope > li", 5);
+  })();
+</script>
 {% endblock %}

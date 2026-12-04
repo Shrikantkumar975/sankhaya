@@ -1,4 +1,3 @@
-"""Roles are Django Groups (Unit V: groups, users and permissions)."""
 
 LEARNER = "Learner"
 TRAINER = "Trainer"

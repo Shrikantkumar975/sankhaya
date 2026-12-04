@@ -124,7 +124,7 @@
         </div>
 
         {% if topics %}
-          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" id="topic-list">
             {% for topic in topics %}
               <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-slate-700/70 dark:bg-slate-900/40">
                 <div class="min-w-0 flex-1">
@@ -277,10 +277,17 @@
   </div>
 </div>
 
+{% include "includes/list_pagination.html" %}
 <script>
   (function () {
     const filterBtns = document.querySelectorAll(".r-filter-btn");
     const cards = document.querySelectorAll(".review-card");
+    const reviewContainer = document.getElementById("review-cards-container");
+    const reviewPagination = reviewContainer
+      ? window.createListPagination(reviewContainer, ".review-card", 5)
+      : null;
+    const topicList = document.getElementById("topic-list");
+    if (topicList) window.createListPagination(topicList, ":scope > div", 5);
     const activeTabClasses = ["bg-[#1E3A5F]", "text-white", "dark:bg-sky-500", "dark:text-slate-950"];
     const inactiveTabClasses = ["text-slate-600", "hover:text-slate-900", "dark:text-slate-300", "dark:hover:text-white"];
 
@@ -292,16 +299,18 @@
           activeTabClasses.forEach((c) => b.classList.toggle(c, isCurrent));
           inactiveTabClasses.forEach((c) => b.classList.toggle(c, !isCurrent));
         });
-        cards.forEach((card) => {
+        const matchingCards = Array.from(cards).filter((card) => {
           const isCorrect = card.dataset.correct === "true";
-          const show =
+          return (
             mode === "all" ||
             (mode === "correct" && isCorrect) ||
-            (mode === "incorrect" && !isCorrect);
-          card.classList.toggle("hidden", !show);
+            (mode === "incorrect" && !isCorrect)
+          );
         });
+        if (reviewPagination) reviewPagination.update(matchingCards);
       });
     });
+    if (reviewPagination) reviewPagination.update(cards);
   })();
 </script>
 {% endblock %}

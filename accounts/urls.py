@@ -14,8 +14,8 @@ urlpatterns = [
         auth_views.LoginView.as_view(template_name="accounts/login.html", authentication_form=LoginForm),
         name="login",
     ),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),  # POST only in Django 5
-    path("theme/<str:theme>/", views.set_theme, name="set_theme"),    # URL parameter (Unit II)
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"), 
+    path("theme/<str:theme>/", views.set_theme, name="set_theme"), 
     path("about/", views.about, name="about"),
     path("contact/", views.contact, name="contact"),
 ]

@@ -38,7 +38,7 @@ def register(request):
             user = form.save()
             login(request, user)
             messages.success(request, "Your account is ready. Welcome to Sankhaya.")
-            return redirect("accounts:home")  # POST-redirect-GET (Unit IV)
+            return redirect("accounts:home")
     else:
         form = RegisterForm()
     return render(request, "accounts/register.html", {"form": form})

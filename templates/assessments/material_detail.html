@@ -470,6 +470,7 @@
   </form>
 </aside>
 
+{% include "includes/list_pagination.html" %}
 <script>
   (function () {
     // 1. Toggle full extracted text
@@ -492,6 +493,7 @@
     const sortSelect = document.getElementById("question-sort");
     const container = document.getElementById("question-cards-container");
     const noMatches = document.getElementById("questions-no-matches");
+    const pagination = container ? window.createListPagination(container, ".question-card", 5) : null;
     let activeFilter = "all";
     const diffRank = { easy: 1, medium: 2, hard: 3 };
 
@@ -499,14 +501,10 @@
       if (!container) return;
       const cards = Array.from(container.querySelectorAll(".question-card"));
       const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-      let visible = 0;
-
-      cards.forEach((card) => {
+      const matches = cards.filter((card) => {
         const okStatus = activeFilter === "all" || card.dataset.status === activeFilter;
         const okSearch = !q || (card.dataset.search || "").includes(q);
-        const show = okStatus && okSearch;
-        card.classList.toggle("hidden", !show);
-        if (show) visible += 1;
+        return okStatus && okSearch;
       });
 
       const mode = sortSelect ? sortSelect.value : "oldest";
@@ -516,8 +514,10 @@
         return Number(a.dataset.order) - Number(b.dataset.order);
       });
       sorted.forEach((c) => container.appendChild(c));
+      const matchingSet = new Set(matches);
+      pagination.update(sorted.filter((card) => matchingSet.has(card)));
 
-      if (noMatches) noMatches.classList.toggle("hidden", visible > 0);
+      if (noMatches) noMatches.classList.toggle("hidden", matches.length > 0);
     }
 
     const activeTabClasses = ["bg-[#1E3A5F]", "text-white", "dark:bg-sky-500", "dark:text-slate-950"];
@@ -537,6 +537,7 @@
 
     if (searchInput) searchInput.addEventListener("input", updateQuestions);
     if (sortSelect) sortSelect.addEventListener("change", updateQuestions);
+    updateQuestions();
 
     // 3. Selection checkboxes & Approve selected
     const checkboxes = document.querySelectorAll(".question-select-cb");
